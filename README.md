@@ -15,6 +15,7 @@ Tell me what slows your business down, and I build the tool for it.
 | A salon, clinic, or repair shop | Online booking, reminders, and a customer list |
 | A restaurant or hotel | A website with menus, tables, or room requests |
 | A taxi, delivery, or field team | Dispatch boards, trip logs, and live job status |
+| A trucking company | Load and trip tools, designed by someone who has done the work |
 | An office or agency | Quote forms, document checklists, and dashboards |
 | A new idea | A working first version you can put in front of people |
 
@@ -67,5 +68,6 @@ These are planned, not finished. Each one moves up to Projects when it has a liv
 
 - M.Sc. in Information Technology
 - B.Sc. in Software Engineering
+- Hands-on trucking experience with a CDL since 2021, so I know what drivers and carriers deal with
 - Earlier work in IT support, office networks, and AutoCAD drafting
 - English (fluent) and Persian (native)
