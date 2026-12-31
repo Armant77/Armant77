@@ -8,10 +8,17 @@ I hold degrees in software engineering and IT, and I direct a team of three AI c
 
 ## What I build
 
-- **Websites:** business sites, landing pages, and multilingual sites
-- **Web apps and tools:** calculators, trackers, forms, and booking
-- **Browser games:** playable on a computer or a phone
-- **AI workflows:** agents with clear roles, shared rules, and human approval
+Tell me what slows your business down, and I build the tool for it.
+
+| If you run | I can build |
+|---|---|
+| A salon, clinic, or repair shop | Online booking, reminders, and a customer list |
+| A restaurant or hotel | A website with menus, tables, or room requests |
+| A taxi, delivery, or field team | Dispatch boards, trip logs, and live job status |
+| An office or agency | Quote forms, document checklists, and dashboards |
+| A new idea | A working first version you can put in front of people |
+
+I also build browser games and AI workflows with clear roles, shared rules, and human approval.
 
 ## Projects
 
@@ -44,10 +51,10 @@ These are planned, not finished. Each one moves up to Projects when it has a liv
 
 | Project | The problem it takes on |
 |---|---|
-| **Auto shop website** | A concept site with online booking and a fast reply to missed calls. |
-| **Restaurant website** | A concept site with a menu that is easy to read on a phone, and table requests. |
+| **Booking app** | One booking system that adapts to a salon, clinic, repair shop, restaurant, or hotel. |
+| **Dispatch board** | Assign jobs to drivers or crews and see the status of each one. |
 | **Invoice app** | Turn hours, photos, and notes into a ready-to-send invoice. |
-| **Pit boss game** | Watch several casino tables at once and catch the dealing mistakes. |
+| **Pit boss game** | Watch several casino tables at once and catch the dealing mistakes. No real money. |
 
 ## How I work with AI
 
