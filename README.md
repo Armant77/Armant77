@@ -23,6 +23,15 @@ I also build browser games and AI workflows with clear roles, shared rules, and 
 
 ## Projects
 
+### Ondine: a salon you book by touching the hair
+
+[![Long caramel waves beside the booking controls](ondine/preview.jpg)](ondine)
+
+Comb up to 123,000 live strands of hair, change the shade, and drag the sun to choose your appointment time. Book, and the hair gathers into a braid.
+
+- **Stack:** WebGL 2 and plain JavaScript in one file, with no libraries
+- **Code and story:** [ondine](ondine)
+
 ### DelPars: a multilingual web toolkit
 
 Route check, trip log, load calculator, and rules lookup, in five languages.

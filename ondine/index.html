@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ondine hair room</title>
+<meta name="claude:search" content="An interactive salon booking concept where thousands of live strands of hair fill the screen. The visitor combs the hair, changes its shade, length and wave, and drags the sun across the day to pick an appointment time. Booking gathers the hair into a braid. Fourteen shades, Hollywood waves, and a dark, warm, cinematic fashion look. Also a WebGL hair simulation and creative website demo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Jost:wght@400;500&display=swap">
+<style>
+/* One evening palette in both themes: the page is always a dim room lit by the sun behind the hair. */
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{color-scheme:dark;margin:0;background:#2b1a1c;color:#fff;font:17px/1.45 Jost,"Century Gothic",sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;min-height:44px;padding:4px 0}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#sky,#gl{position:fixed;inset:0;width:100%;height:100%}
+#gl{touch-action:none;cursor:grab}
+#ui{position:fixed;inset:0;pointer-events:none;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);padding:clamp(16px,3.2vw,44px);padding-bottom:max(18px,env(safe-area-inset-bottom,0px))}
+#ui button,#ui input,#ui form{pointer-events:auto}
+h1{font:400 clamp(58px,10.5vw,168px)/.86 "Bodoni Moda",Didot,serif;letter-spacing:-.035em;margin:0 0 .16em -.04em}
+.lead{margin:0;max-width:27ch;font-size:clamp(17px,1.5vw,21px)}
+#pick{align-self:end;display:grid;gap:14px;max-width:330px;padding-bottom:20px}
+.sw{display:grid;grid-template-columns:repeat(7,44px);gap:0 4px;margin-left:-7px}.sw button{width:44px;height:44px;padding:7px;border-radius:50%}
+.sw i{display:block;width:100%;height:100%;border-radius:50%;background:linear-gradient(150deg,var(--c) 22%,var(--e) 78%);transition:transform .25s}
+.sw [aria-pressed=true] i{transform:scale(1.18);box-shadow:0 0 0 2px #fff}
+.opt{display:flex;gap:22px}.opt button{opacity:.68;border-bottom:1px solid transparent}.opt [aria-pressed=true]{opacity:1;border-color:#fff}
+#shade{margin:0 0 -8px;font:italic 400 25px/1.2 "Bodoni Moda",Didot,serif}
+form{display:grid;gap:12px}label{display:grid;gap:2px}form input{background:none;border:0;border-bottom:1px solid #fff;height:46px;font-size:19px;border-radius:0}
+.err{margin:0;min-height:24px;color:#ffd9c9}
+</style>
+<div id="sky"></div><canvas id="gl" aria-label="A curtain of long hair you can comb with the pointer"></canvas>
+<div id="ui"><header><h1>Ondine</h1><p class="lead" id="lead">Comb the hair. Choose the shade. Drag the sun to the hour you want.</p></header>
+<div id="pick"></div>
+<style>
+#day{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px clamp(18px,4vw,64px);align-items:end}
+#when{font:400 clamp(28px,3.6vw,54px)/1 "Bodoni Moda",Didot,serif;letter-spacing:-.02em;margin:0}
+#days{display:flex;gap:20px;flex-wrap:wrap}#days button{opacity:.68}#days [aria-pressed=true]{opacity:1;text-decoration:underline;text-underline-offset:7px}
+#rail{position:relative;height:58px;grid-column:1}
+#ticks{position:absolute;inset:0 17px}#ticks i{position:absolute;bottom:17px;width:1px;height:26px;background:#fff}#ticks .no{height:7px;opacity:.6}
+#sun{position:absolute;left:0;right:0;bottom:0;width:100%;height:36px;margin:0;appearance:none;-webkit-appearance:none;background:linear-gradient(#fff,#fff) center/calc(100% - 34px) 1px no-repeat;cursor:ew-resize}
+#sun::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,#fff 30%,#ffd79a 62%,#ff9d4d);box-shadow:0 0 26px 7px #ffb36a}
+#sun::-moz-range-thumb{width:34px;height:34px;border:0;border-radius:50%;background:radial-gradient(circle,#fff 30%,#ffd79a 62%,#ff9d4d);box-shadow:0 0 26px 7px #ffb36a}
+#book{background:#fff!important;color:#2b1a1c;border-radius:99px;min-height:58px;padding:6px 30px;font-weight:500;font-size:18px;white-space:nowrap}
+.fine{grid-column:1/-1;margin:2px 0 0;font-size:13px;opacity:.85}
+@media(max-width:700px){#day{grid-template-columns:minmax(0,1fr)}#book{width:100%;min-height:52px}#pick{gap:6px;padding-bottom:8px}.lead{font-size:16px}#days{gap:14px;font-size:15px}#rail{height:50px}#ui{background:linear-gradient(118deg,#1a0d10c8 8%,transparent 40%),linear-gradient(transparent 40%,#1a0d10c0 58%)}.lead{max-width:22ch}}
+@media(max-height:680px){h1{font-size:clamp(46px,8vw,92px)}#pick{gap:4px}}
+</style>
+<footer id="day"><div><div id="days"></div><p id="when" aria-live="polite"></p></div><span></span>
+<div id="rail"><div id="ticks"></div><input id="sun" type="range" min="0" max="17" step="0.01" aria-label="Appointment time"></div>
+<button id="book"></button><p class="fine">Concept site for an invented salon. Openings are samples, and nothing you type is sent.</p></footer></div>
+<script>
+{
+const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const SHADES=[['Ink','#121118','#22222e'],['Espresso','#26140e','#4a2a1c'],['Chestnut','#46200f','#7d3f20'],['Auburn','#4f160c','#93301a'],['Copper','#8a3210','#cf6a2a'],['Caramel balayage','#3a2013','#c08a50'],['Honey','#80501c','#d6a556'],['Champagne','#8d7450','#e0c799'],['Pearl','#8f8375','#d8cbb8'],['Silver','#55585f','#b4bac4'],['Cherry','#3d0510','#a01230'],['Rose','#8a3a50','#e096a4'],['Violet','#2a1440','#8250b4'],['Deep sea','#082a3a','#1f93a0']];
+const LONG=[['Chin',.32,45,70],['Shoulder',.50,60,95],['Long',.77,75,120]],WAVE=[['Straight',0],['Hollywood wave',1],['Curl',2]],WHO=['Ines','Tomas','Anouk'];
+const N=18,time=i=>{const m=540+i*30;return((Math.floor(m/60)+11)%12+1)+':'+(m%60?'30':'00')+(m<720?' am':' pm')};
+const days=[...Array(5)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()+i+1);return d});
+const taken=(d,i)=>{const x=Math.sin((d+1)*91.7+i*37.3)*4375.5;return x-Math.floor(x)<.42},mine={};
+let q={c:4,l:2,w:1,d:0,t:11,step:0,name:'',ph:'',err:''},view=11,drag=false;
+const free=i=>!taken(q.d,i)&&!mine[q.d+'-'+i],near=v=>{let b=-1;for(let i=0;i<N;i++)if(free(i)&&(b<0||Math.abs(i-v)<Math.abs(b-v)))b=i;return b};
+const who=()=>WHO[(q.d*2+q.t)%3],price=()=>LONG[q.l][3]+q.w*10,b=(k,i,on,h,l='')=>`<button data-k="${k}" data-i="${i}" aria-pressed="${on}" ${l&&`aria-label="${l}"`}>${h}</button>`;
+const ui=()=>{const done=q.step===2;
+ $('pick').innerHTML=done?'':q.step?`<form id="f" novalidate><label>Your name<input id="nm" autocomplete="name"></label><label>Phone<input id="ph" type="tel" autocomplete="tel"></label><p class="err" role="alert">${q.err}</p></form>`
+ :`<p id="shade">${SHADES[q.c][0]}, ${LONG[q.l][0].toLowerCase()}, ${WAVE[q.w][0].toLowerCase()}</p><div class="sw">${SHADES.map(([n,c,e],i)=>b('c',i,i===q.c,`<i style="--c:${c};--e:${e}"></i>`,n)).join('')}</div><div class="opt">${LONG.map(([n],i)=>b('l',i,i===q.l,n)).join('')}</div><div class="opt">${WAVE.map(([n],i)=>b('w',i,i===q.w,n)).join('')}</div>`;
+ if(q.step===1){$('nm').value=q.name;$('ph').value=q.ph}
+ $('days').innerHTML=q.step?`<button data-k="back">${done?'Book another visit':'Change the time or the look'}</button>`:days.map((d,i)=>b('d',i,i===q.d,d.toLocaleDateString('en-US',{weekday:'short'})+' '+d.getDate())).join('');
+ $('rail').style.visibility=q.step?'hidden':'';
+ $('ticks').innerHTML=[...Array(N)].map((_,i)=>`<i class="${free(i)?'':'no'}" style="left:${i/(N-1)*100}%"></i>`).join('');
+ $('lead').textContent=done?'':q.step?'Two details and the chair is yours.':'Comb the hair. Choose the shade. Drag the sun to the hour you want.';
+ $('book').hidden=done;$('book').textContent=q.step?'Confirm':'Book, $'+price();label()};
+const label=()=>{const d=days[q.d].toLocaleDateString('en-US',{weekday:'long'});$('when').textContent=q.step===2?q.name+', see you '+d+' at '+time(q.t):time(q.t)+' with '+who();$('sun').setAttribute('aria-valuetext',time(q.t)+' with '+who())};
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const k=t.dataset.k;
+ if(k==='back')Object.assign(q,{step:0,err:''}),q.t=near(q.t),$('sun').value=q.t;
+ else if(k){q[k]=+t.dataset.i;if(k==='d'){q.t=near(q.t);$('sun').value=q.t}}
+ else if(t.id==='book'){if(!q.step){q.step=1;ui();$('nm').focus({preventScroll:true});return}send();return}
+ const s=k&&k!=='back'?`[data-k=${k}][data-i="${q[k]}"]`:'';ui();if(s)document.querySelector(s)?.focus()});
+const send=()=>{q.name=$('nm').value.trim().slice(0,40);q.ph=$('ph').value.trim();q.err=!q.name?'Add your name.':q.ph.replace(/\D/g,'').length<7?'Add a phone number with at least 7 digits.':'';if(!q.err){mine[q.d+'-'+q.t]=1;q.step=2}ui();if(q.err)$(q.name?'ph':'nm').focus()};
+document.addEventListener('submit',e=>{e.preventDefault();send()});
+document.addEventListener('input',e=>{if(e.target.id==='nm')q.name=e.target.value;if(e.target.id==='ph')q.ph=e.target.value});
+$('sun').value=q.t=near(q.t);
+$('sun').addEventListener('input',e=>{drag=true;q.t=near(+e.target.value);label()});
+$('sun').addEventListener('change',()=>{drag=false;$('sun').value=q.t});
+$('sun').addEventListener('keydown',e=>{const s={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(!s)return;e.preventDefault();let i=q.t+s;while(i>=0&&i<N&&!free(i))i+=s;if(i>=0&&i<N){q.t=i;$('sun').value=i;label()}});
+
+// Hair: every strand is one instance of a ribbon that the vertex shader bends.
+// Neighbours share the phase of the wave, so locks travel together instead of crossing.
+const POS=`#version 300 es
+precision highp float;layout(location=0)in vec4 r;
+uniform float uT,uA,uL,uW,uG,uX,uH,uTop,uS;uniform vec2 uP,uV;uniform vec3 uLd;uniform float uR;uniform vec2 uJ;uniform float uSw;
+const float SEG=40.;
+float h1(float n){return fract(sin(n*127.1)*43758.5453);}
+float vn(float x){float i=floor(x),f=fract(x);return mix(h1(i),h1(i+1.),f*f*(3.-2.*f));}
+// Every bend below is a smooth function of where the hair starts (v) and how far down it is (a).
+// Neighbours therefore bend together and keep their order, so hairs never pass through each other.
+vec3 P(float t){
+ float u=r.x*2.-1.,v=u*uH*.5,dp=r.z-.5,loose=step(.978,r.w);
+ float lk=(u*uH*.5)*13.,hl=h1(floor(lk)+5.);
+ float len=uL*(.90+.10*r.z+.08*r.y)*(1.-.18*u*u+.03*sin(u*7.+1.))*(1.-.12*hl)*(1.-.10*r.w),s=t*len,a1=s/uL;
+ float on=smoothstep(.06,.50,a1),wv=min(uW,1.),cu=max(uW-1.,0.),n1=vn(v*5.+9.)-.5,n2=vn(v*11.+40.)-.5;
+ float x=mix(u,(floor(lk)+.5)/(uH*6.5),(1.-loose)*.17*smoothstep(.35,1.,a1));
+ vec3 p=vec3(uX+x*uH*(1.-.07*a1),uTop-s,dp*.60*(1.-.25*a1));
+ float f=s*mix(2.9,5.2,cu)+1.15*sin(v*1.9+.4)+.30*sin(v*4.3+1.7)+n1*mix(.9,2.2,cu)+n2*mix(.12,.5,cu)+dp*.42;
+ float am=on*wv*mix(.165,.100,cu)*(1.+.22*n1);
+ p.x+=am*sin(f)+.10*on*sin(s*1.15+v*1.1+.5);p.z+=am*mix(1.35,1.15,cu)*cos(f)+on*(.16*n1+.07*n2);
+ float gu=.5+.5*sin(uT*.33-v*1.3),q2=a1*a1;
+ p.x+=q2*(.075*sin(uT*.55+v*1.4)+gu*(.09*sin(uT*.62+s*1.3+v)+.05));p.z+=q2*(.05*sin(uT*.45+v*2.)+gu*.10*sin(uT*.5+v*2.+s));
+ p.x+=(r.y-.5)*(.014+.11*loose)*q2+.0030*a1*sin(s*3.+r.w*61.)+loose*.012*sin(s*6.+r.y*40.);
+ vec2 d=p.xy-uP;float k=exp(-d.x*d.x/.20)*smoothstep(.50,-.35,p.y-uP.y)*(1.-.40*smoothstep(0.,2.2,uP.y-p.y));
+ p.x+=k*(d.x/(abs(d.x)+.17))*.17+k*uV.x*.85;p.y+=k*uV.y*a1*.35;p.z+=k*.06;
+ float id=floor(r.x*3.),a=s*4.4+id*2.0944,q=6.2831*fract(r.x*3.),e=.150*sqrt(r.z)*(1.-.42*t)*(1.+.10*sin(s*8.8));
+ vec3 g=vec3(uX+.150*(1.-.35*t)*sin(a)+e*cos(q+s*1.2)+loose*(r.y-.5)*.10,uTop-s*.96,.125*sin(2.*a)+e*sin(q+s*1.2));
+ return mix(p,g,uG*smoothstep(0.,.36,t));}
+vec3 lp(vec3 p){vec3 R=normalize(cross(vec3(0.,1.,0.),uLd)),Q=cross(uLd,R),o=p-vec3(uX,0.,0.);return vec3(dot(o,R)/uR,dot(o,Q)/uR,-.5*dot(o,uLd));}
+`,VS=POS+`out vec3 vP,vT,vL,vR;out float vH;
+void main(){
+ float t=float(gl_VertexID/2)/SEG,side=float(gl_VertexID%2)*2.-1.;
+ vec3 p=P(t),T=normalize(P(t+.012)-p);vec3 n=normalize(cross(T,vec3(0.,0.,1.)));
+ p+=n*side*uS*(.75+.5*fract(r.w*17.))*(1.-smoothstep(.55,1.,t)*.8);
+ vP=p;vT=T;vR=vec3(r.y,r.w,t);float vv=(r.x*2.-1.)*uH*.5;vH=.6*vn(vv*19.+r.z*1.5)+.4*vn(vv*47.+r.z*3.+(r.y-.5)*.8);vL=lp(p)*.5+.5;
+ gl_Position=vec4(p.x*3.172/uA,p.y*3.172,(6.-p.z)*1.02-1.,6.-p.z);gl_Position.xy+=uJ*gl_Position.w;}`,
+SV=POS+`void main(){float t=float(gl_VertexID/2)/SEG,side=float(gl_VertexID%2)*2.-1.;vec3 p=P(t);p.x+=side*uSw;gl_Position=vec4(lp(p),1.);}`,
+SF=`#version 300 es
+precision highp float;void main(){}`;
+const FS=`#version 300 es
+precision highp float;precision highp sampler2D;in vec3 vP,vT,vL,vR;in float vH;uniform vec3 uC,uC2,uK,uLd;uniform vec2 uSun;uniform sampler2D uSh;out vec4 o;
+float lobe(float a,float n){return pow(sqrt(max(0.,1.-a*a)),n);}
+void main(){
+ vec3 T=normalize(vT),V=normalize(vec3(-vP.x*.6,-vP.y*.6,6.-vP.z)),H=normalize(uLd+V);
+ // How much hair the light crosses before it gets here
+ float occ=0.;for(int i=0;i<5;i++){vec2 q=vec2(float(i%3)-1.,float(i/2)-1.)*.0032;occ+=1.-exp(-9.*max(0.,(vL.z-texture(uSh,vL.xy+q).r)*4.-.035));}occ/=5.;
+ float lit=1.-.92*occ,j=vR.x-.5;
+ float d=sqrt(max(0.,1.-pow(dot(T,uLd),2.)));
+ float s1=lobe(dot(normalize(T+vec3(0.,0.,.07+.26*j)),H),70.),s2=lobe(dot(normalize(T+vec3(0.,0.,-.12+.26*(vR.y-.5))),H),20.),s3=lobe(dot(T,H),5.);
+ float g=exp(-dot(vP.xy-uSun,vP.xy-uSun)/.42),tip=smoothstep(.10,.95,vR.z+(vR.x-.5)*.55);
+ vec3 c=mix(uC,uC2,clamp(tip*.9+.62*smoothstep(.46,.86,vH)*smoothstep(.06,.55,vR.z)+.10*(vR.y-.5),0.,1.))*(.93+.14*vR.x);
+ vec3 sky=mix(vec3(.30,.26,.34),uK*.45,.5+.5*T.x);
+ vec3 k=c*sky*(.12+.26*lit)+c*uK*d*lit*.62+(c*2.0+.014)*uK*s2*lit*(.85+.3*vR.x)+c*.26*uK*s3*lit+(sqrt(c)*.20+.012)*uK*s1*lit*(.7+.6*vR.y)+sqrt(c)*c*1.5*uK*g*(.7+.3*vR.y);
+ k*=mix(.6,1.,smoothstep(0.,.16,vR.z));
+ float l=dot(k,vec3(.3,.55,.15));k/=1.+.62*l;o=vec4(k,1.);}`;
+// Film pass: room, sun, glow, lens falloff and grain
+const QV=`#version 300 es
+out vec2 v;void main(){v=vec2(gl_VertexID%2,gl_VertexID/2)*2.;gl_Position=vec4(v*2.-1.,0.,1.);}`,
+QH=`#version 300 es
+precision highp float;in vec2 v;out vec4 o;uniform sampler2D uI,uB;uniform vec2 uD,uQ;uniform vec3 uTo,uLo,uSn;uniform float uA,uT;
+vec3 room(vec2 p){vec2 d=(p-uQ)*vec2(uA,1.);float l=length(d);vec3 c=mix(uLo,uTo,smoothstep(0.,1.,p.y));c+=uSn*(.20*exp(-l*l*5.)+.17*exp(-l*2.6));return mix(c,uSn*1.25+.12,smoothstep(.088,.080,l));}
+`,
+BF=QH+`void main(){vec4 h=texture(uI,v);vec3 c=mix(room(v),h.rgb/max(h.a,.001),h.a);float l=dot(c,vec3(.3,.55,.15));o=vec4(mix(vec3(l),c,.7)*smoothstep(.45,1.6,l)*.42,1.);}`,
+GF=QH+`void main(){vec3 c=vec3(0.);float w=0.;for(int i=-7;i<=7;i++){float k=exp(-float(i*i)/20.);c+=k*texture(uI,v+uD*float(i)).rgb;w+=k;}o=vec4(c/w,1.);}`,
+TF=QH+`uniform float uM;void main(){o=mix(texture(uB,v),texture(uI,v),uM);}`,
+CF=QH+`vec3 film(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){vec4 h=texture(uI,v);vec3 c=h.rgb+room(v)*(1.-h.a);c+=texture(uB,v).rgb*1.5;
+ vec2 q=v-.5;c*=1.-.62*dot(q,q);c=mix(vec3(dot(c,vec3(.3,.55,.15))),c,.84);c=pow(film(c*.84),vec3(.4545));
+ float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);o=vec4(c+(n-.5)*.010,1.);}`;
+const cv=$('gl'),gl=cv.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
+const lin=h=>[1,3,5].map(i=>Math.pow(parseInt(h.substr(i,2),16)/255,2.2)),mix=(a,b,k)=>a.map((x,i)=>x+(b[i]-x)*k);
+// Room and light through the day: hour index, room top, room floor, light
+const LIGHT=[[0,'#3c4b57','#4a3338','#ffd9c0'],[6,'#6a5a4e','#5a3a30','#fff3e0'],[11,'#85492a','#4d2222','#ffd08c'],[14,'#7a2f27','#351526','#ff9f5e'],[17,'#33193b','#1a0d1f','#ff7a5c']].map(([t,...c])=>[t,...c.map(h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)))]);
+const light=t=>{let i=0;while(i<LIGHT.length-2&&t>LIGHT[i+1][0])i++;const A=LIGHT[i],B=LIGHT[i+1],k=(t-A[0])/(B[0]-A[0]);return[1,2,3].map(j=>mix(A[j],B[j],k))};
+if(gl){
+ const sh=(t,x)=>{const h=gl.createShader(t);gl.shaderSource(h,x);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));return h};
+ const prog=(v,f)=>{const o=gl.createProgram();gl.attachShader(o,sh(gl.VERTEX_SHADER,v));gl.attachShader(o,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(o);if(!gl.getProgramParameter(o,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(o));const u={};for(let i=0;i<gl.getProgramParameter(o,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(o,i).name;u[n]=gl.getUniformLocation(o,n)}return{o,u}};
+ const HAIR=prog(VS,FS),SHAD=prog(SV,SF),BR=prog(QV,BF),BL=prog(QV,GF),CO=prog(QV,CF),TA=prog(QV,TF),half=gl.getExtension('EXT_color_buffer_float'),FMT=half?gl.RGBA16F:gl.RGBA8,TYPE=half?gl.HALF_FLOAT:gl.UNSIGNED_BYTE;
+ const set=(p,m)=>{for(const[k,x]of Object.entries(m)){const l=p.u[k];if(l==null)continue;Array.isArray(x)?gl['uniform'+x.length+'f'](l,...x):gl.uniform1f(l,x)}};
+ const tex=(w,h,f,g,t,m)=>{const x=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,x);gl.texImage2D(gl.TEXTURE_2D,0,f,w,h,0,g,t,null);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,m);for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);return x};
+ const fbo=x=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);if(x)gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,x,0);return f};
+ const SM=innerWidth<800?1024:1536,shT=tex(SM,SM,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,gl.NEAREST),shF=fbo();
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shT,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+ let R=null,age=0;const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};const size=(w,h)=>{if(R){for(const k of['c','a','b','h','g'])gl.deleteTexture(R[k]);for(const k of['F','C','A','B','Hf','Gf'])gl.deleteFramebuffer(R[k]);gl.deleteRenderbuffer(R.rc);gl.deleteRenderbuffer(R.rd)}
+  const ms=Math.min(4,gl.getInternalformatParameter(gl.RENDERBUFFER,FMT,gl.SAMPLES)?.[0]||0),bw=Math.max(1,w>>2),bh=Math.max(1,h>>2),mk=(f,at)=>{const r=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,r);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,ms,f,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,at,gl.RENDERBUFFER,r);return r};
+  const F=fbo(),rc=mk(FMT,gl.COLOR_ATTACHMENT0),rd=mk(gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT),c=tex(w,h,FMT,gl.RGBA,TYPE,gl.LINEAR),a=tex(bw,bh,FMT,gl.RGBA,TYPE,gl.LINEAR),b=tex(bw,bh,FMT,gl.RGBA,TYPE,gl.LINEAR),H=tex(w,h,FMT,gl.RGBA,TYPE,gl.LINEAR),Y=tex(w,h,FMT,gl.RGBA,TYPE,gl.LINEAR);age=0;
+  R={F,rc,rd,c,a,b,C:fbo(c),A:fbo(a),B:fbo(b),h:H,g:Y,Hf:fbo(H),Gf:fbo(Y),w,h2:h,bw,bh}};
+ let count=innerWidth<800?36000:123000;const FULL=count,data=new Float32Array(count*4).map(()=>Math.random());
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const va=gl.createVertexArray(),none=gl.createVertexArray();gl.bindVertexArray(va);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(0,1);
+ const HH=6/3.172,pw=a=>a.map(z=>Math.pow(z/255,2.2));let c=lin(SHADES[q.c][1]),c2=lin(SHADES[q.c][2]),L=0,Wv=WAVE[q.w][1],G=0,p=[9,0],v=[0,0],aim=null,seen=0,last=0,T=2,slow=0,scale=1;
+ const spot=e=>[(e.clientX/innerWidth*2-1)*HH*innerWidth/innerHeight,(1-e.clientY/innerHeight*2)*HH];
+ addEventListener('pointermove',e=>{aim=spot(e);seen=performance.now()});cv.addEventListener('pointerdown',e=>{aim=spot(e);seen=performance.now()});
+ const quad=(P,f,w,h,m,i,b)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.viewport(0,0,w,h);gl.useProgram(P.o);set(P,m);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,i);if(P.u.uI)gl.uniform1i(P.u.uI,0);if(b){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,b);gl.uniform1i(P.u.uB,1);gl.activeTexture(gl.TEXTURE0)}gl.drawArrays(gl.TRIANGLES,0,3)};
+ const frame=now=>{const dt=Math.min(.05,(now-last)/1000||.016);last=now;const e=k=>1-Math.exp(-dt*k),w=innerWidth,h=innerHeight,A=w/h,W=HH*A,small=w<700;
+  // When the device cannot keep up, lower the resolution first, then shed strands.
+  slow=dt>.030?slow+1:Math.max(0,slow-1);if(slow>40){slow=0;if(count>FULL*.45)count=Math.floor(count*.78);else if(scale>.6)scale*=.84;else if(count>6000)count=Math.floor(count*.78)}
+  const d=Math.min(devicePixelRatio||1,2)*scale,cw=Math.max(2,Math.round(w*d)),ch=Math.max(2,Math.round(h*d));if(!R||cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;size(cw,ch)}
+  if(!still)T+=dt*.72;
+  const x=small?W*.22:W*.38,hw=small?W*.92:W*.66;
+  // Until someone combs, a slow hand passes through the hair.
+  const go=aim&&now-seen<2600?aim:still?[9,0]:[x+Math.sin(T*.36)*hw*.7,HH*(.25+.3*Math.sin(T*.27))],o=[...p];
+  if(p[0]>8)p=[...go];p=mix(p,go,e(aim?8:1.8));v=mix(v,[(p[0]-o[0])/dt*.045,(p[1]-o[1])/dt*.035].map(z=>Math.max(-.34,Math.min(.34,z))),e(5));
+  c=mix(c,lin(SHADES[q.c][1]),e(2.4));c2=mix(c2,lin(SHADES[q.c][2]),e(1.7));L+=((small?.80:1)*LONG[q.l][1]*2*HH*1.02-L)*e(2.4);Wv+=(WAVE[q.w][1]-Wv)*e(2.2);G+=((q.step===2?1:0)-G)*e(1.4);view+=((drag?+$('sun').value:q.t)-view)*e(4);
+  const k=view/(N-1),[top,low,sun]=light(view),sx=x+(k-.5)*hw*1.75,sy=HH*(small?.55:.12)+Math.sin(k*Math.PI)*HH*.42;
+  let ld=[(k-.5)*1.5,.62,1.05];const m=Math.hypot(...ld);ld=ld.map(z=>z/m);
+  const U={uT:T,uA:A,uL:L,uW:Wv,uG:G,uX:x,uH:hw,uTop:HH*1.06,uS:(small?.00088:.00056)*Math.sqrt(FULL/count),uSw:small?.012:.0095,uJ:[(halton(age%16+1,2)-.5)*2/cw,(halton(age%16+1,3)-.5)*2/ch],uP:p,uV:v,uLd:ld,uR:Math.max(HH*1.45,hw*1.25),uC:c,uC2:c2,uK:pw(sun).map(z=>z*1.25),uSun:[sx,sy]};
+  gl.bindVertexArray(va);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,shF);gl.viewport(0,0,SM,SM);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(SHAD.o);set(SHAD,U);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,82,count/6|0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,R.F);gl.viewport(0,0,cw,ch);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(HAIR.o);set(HAIR,U);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shT);gl.uniform1i(HAIR.u.uSh,0);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,82,count);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,R.F);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,R.C);gl.blitFramebuffer(0,0,cw,ch,0,0,cw,ch,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+  gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(none);
+  const Q={uTo:pw(top),uLo:pw(low),uSn:pw(sun),uQ:[(sx/W+1)/2,(sy/HH+1)/2],uA:A,uT:still?0:T};
+  // A quicker blend while the hair is being combed keeps it from smearing.
+  const mv=Math.min(1,Math.hypot(...v)*3);quad(TA,R.Hf,cw,ch,{uM:Math.max(.075+.30*mv,1/(age+1))},R.c,R.g);age++;[R.h,R.g]=[R.g,R.h];[R.Hf,R.Gf]=[R.Gf,R.Hf];
+  quad(BR,R.A,R.bw,R.bh,Q,R.g);for(const z of[1,2.4]){quad(BL,R.B,R.bw,R.bh,{uD:[z/R.bw,0]},R.a);quad(BL,R.A,R.bw,R.bh,{uD:[0,z/R.bh]},R.b)}
+  quad(CO,null,cw,ch,Q,R.g,R.a);requestAnimationFrame(frame)};
+ requestAnimationFrame(frame);self.fresh=()=>age=0;
+}else $('sky').style.background='linear-gradient(120deg,#4d2222,#b4491a)';
+const hot=self.claude?.hot;hot?.snapshot?.(()=>({q:{...q,ph:'',err:''}}));const start=d=>{if(d?.q){Object.assign(q,d.q);$('sun').value=q.t}ui()};hot?.ready?hot.ready(start):start(hot?.data);
+self.ondine={get q(){return q},ui};
+}
+</script></body></html>
